@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jFcjgYTORn0xGWAj7RoyuTVryThWUxL7AG3kr/2zryE='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<style>@view-transition{navigation:auto}</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<script>try{if(self===top&&!location.pathname.startsWith('/ru/')&&(localStorage.getItem('lang')||(navigator.language.startsWith('ru')?'ru':'en'))==='ru')location.replace('/ru'+location.pathname+location.search+location.hash)}catch{}</script>
+<title>Estimating the win rate of a poker agent · Maksim Grechkov</title>
+<meta name="description" content="This article describes an agent for no-limit Texas hold’em and estimates its win rate at a table of six after rake, the fee taken by the poker room. The estimate comes from…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Estimating the win rate of a poker agent · Maksim Grechkov">
+<meta property="og:description" content="This article describes an agent for no-limit Texas hold’em and estimates its win rate at a table of six after rake, the fee taken by the poker room. The estimate comes from…">
+<meta property="og:image" content="https://grechkov.com/og/en.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grechkov.com/work/poker/">
+<link rel="alternate" hreflang="en" href="https://grechkov.com/work/poker/">
+<link rel="alternate" hreflang="ru" href="https://grechkov.com/ru/work/poker/">
+<meta property="og:url" content="https://grechkov.com/work/poker/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20fill%3D'%23ff5533'%20d%3D'M16%2029%203%2015C0%209%205%203%2010%204l6%205%205-6c6-1%2011%205%208%2011z'%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="/assets/rubik-latin-CnQIisVs.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/tektur-latin-CsRpI0HQ.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" blocking="render" crossorigin src="/assets/main-BTod1P-V.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/main-C_N_ov4m.css">
+</head>
+<body data-page="work"><svg width="0" height="0" class="vh" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg><div class="hd-lift"><header class="hd">
+  <a href="/" class="hd-name" data-t="short">Grechkov</a>
+  <nav class="hd-nav"><a href="/work/" data-t="nav.work">Work</a><a href="/writing/" data-t="nav.writing">Writing</a><a href="/about/" data-t="nav.about">About</a>
+    <fieldset class="lang" data-lang-switch><legend class="vh" data-t="ui.lang">Language</legend><span class="lang-thumb" aria-hidden="true"></span><label class="lang-item"><input type="radio" name="lang" value="en"><span>EN</span></label><label class="lang-item"><input type="radio" name="lang" value="ru"><span>RU</span></label></fieldset></nav>
+</header></div><main class="art work"><section class="art-head" id="top"><h1 class="art-title long"><span>Estimating the win rate of a poker agent</span></h1></section>
+  <div class="art-body"><p>This article describes an agent for no-limit Texas hold&#39;em and estimates its win rate at a table of six after rake, the fee taken by the poker room. The estimate comes from simulation against opponent models. It ranges from 16.5 to -0.7 big blinds per 100 hands, depending on the assumed strength of the regular players.</p>
+<div class="fig" data-fig="play"></div>
+<p>The interactive version is heads-up, with stacks of 100 big blinds and no rake. All computation runs in the browser. The opponent is the trained agent described in section 2, with search enabled.</p>
+<h2>1. Data and opponent model</h2>
+<p>The opponents are neural networks fitted to 14.7 million hands from four online poker rooms, played in July 2009 and distributed in the PHH format <a class="ref" href="#ref-1">[1]</a>. The cards of players who fold are not recorded. A model trained only on hands shown at showdown is therefore biased towards strong hands.</p>
+<p>To remove this bias, the likelihood of the observed actions is summed over all 1,326 possible starting hands. The method was tested on 10,000 hands played by the Pluribus program <a class="ref" href="#ref-2">[2]</a>, for which all cards are known.</p>
+<p>Table 1. Estimated probability of a raise as the first decision and its root-mean-square (RMS) error over starting hands.</p>
+<table>
+<thead>
+<tr>
+<th>Estimate</th>
+<th>Mean</th>
+<th>RMS error</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>True value</td>
+<td>0.260</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Shown hands only</td>
+<td>0.367</td>
+<td>0.168</td>
+</tr>
+<tr>
+<td>Sum over hidden hands</td>
+<td>0.261</td>
+<td>0.053</td>
+</tr>
+</tbody></table>
+<h2>2. Agent</h2>
+<p>The strategy is trained by self-play with a penalty for deviation from the model of human play. On the turn and river, in pots of at least eight big blinds, the agent additionally performs a search with 300 simulated continuations per action. The probabilities of the opponents&#39; cards are computed from their previous actions in the hand.</p>
+<p>Against models of professional players that were not used in training, the search adds 3.3 ± 0.7 big blinds per 100 hands (750,000 hands, identical deals). Here and below, the standard error is given after the ± sign.</p>
+<h2>3. Results</h2>
+<p>Win rates were measured without search over 400,000 hands per condition. The standard error is 1.2 to 1.7. Figure 1 shows the values for blinds of $0.25/$0.50 and three assumptions about the strength of regular players.</p>
+<div class="fig" data-fig="chart-poker"></div>
+<p>With average regular players, the agent wins 16.5 big blinds per 100 hands, and with strong ones 4.8. Against players of equal strength, the result of -0.7 does not differ from zero within the error. Published win rates of real players are compatible with all three assumptions, so the data do not determine which of them is realistic.</p>
+<p>Two further tests were performed. In heads-up play against the public program Slumbot, the agent with search scored 4.4 ± 10.8 big blinds per 100 hands over 18,858 hands, which does not establish a difference in strength. A separate network trained only against this agent won 62 to 86 big blinds per 100 hands at a table of five copies of the agent. The strategy is therefore exploitable by a specialised opponent.</p>
+<h2>4. Bankroll simulation</h2>
+<p>The simulation assumes an initial bankroll of $200, four simultaneous tables, 500 hours of play and a move to higher stakes at 30 buy-ins. The assumed win rate at the lowest stakes is 4.0 to 4.7 big blinds per 100 hands, before a correction for playing several tables. The standard deviation is about 90 big blinds per 100 hands.</p>
+<p>The median final bankroll is $571. The probability of ruin is 10%, and the probability of finishing below the initial amount is 23%.</p>
+<p>An earlier version of this work reported an income of $822 per hour at blinds of $5/$10. This result has been withdrawn. In a control experiment without weak players and without rake, that version still won 23.6 ± 0.9 big blinds per 100 hands, compared with 27.6 ± 0.9 at an ordinary table. For comparison, Pluribus won 4.8 ± 2.5 against professional players <a class="ref" href="#ref-2">[2]</a>. The control experiment showed that the models of regular players were too weak.</p>
+<h2>5. Limitations</h2>
+<p>The training data date from 2009. Strong contemporary players are represented by networks trained through self-play and not by observations. The agent has not been tested against human professionals. The bankroll simulation depends on the assumed win rate.</p>
+<p>Poker rooms prohibit automated play. The agent has no connection to any poker room and is intended for research.</p>
+<h2>References</h2>
+<ol>
+<li id="ref-1">Kim J. <a class="out" href="https://arxiv.org/abs/2312.11753">Recording and describing poker hands</a>. IEEE Conference on Games, 2024. arXiv:2312.11753.</li>
+<li id="ref-2">Brown N., Sandholm T. <a class="out" href="https://doi.org/10.1126/science.aay2400">Superhuman AI for multiplayer poker</a>. Science, 2019, 365(6456), 885-890.</li>
+</ol>
+</div><a class="art-next" href="/work/commiv/"><span class="k" data-t="work.next">Next article</span><b class="" data-t="projects.commiv.title">commiv</b></a><div class="deep"></div></main><footer class="ft"><a class="ft-name" href="#top" data-t="name">Maksim Grechkov</a><a href="/" data-t="nav.home">Home</a><a href="/privacy/" data-t="nav.privacy">Privacy</a><a href="https://github.com/grechman" class="out">GitHub</a><span>2026</span></footer></body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jFcjgYTORn0xGWAj7RoyuTVryThWUxL7AG3kr/2zryE='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<style>@view-transition{navigation:auto}</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<script>try{if(self===top&&!location.pathname.startsWith('/ru/')&&(localStorage.getItem('lang')||(navigator.language.startsWith('ru')?'ru':'en'))==='ru')location.replace('/ru'+location.pathname+location.search+location.hash)}catch{}</script>
+<title>Vehicle routing on asymmetric road networks · Maksim Grechkov</title>
+<meta name="description" content="Commiv is a solver for vehicle routing problems with an asymmetric travel-time matrix, in which the time from A to B differs from the time from B to A. This article estimates the…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Vehicle routing on asymmetric road networks · Maksim Grechkov">
+<meta property="og:description" content="Commiv is a solver for vehicle routing problems with an asymmetric travel-time matrix, in which the time from A to B differs from the time from B to A. This article estimates the…">
+<meta property="og:image" content="https://grechkov.com/og/en.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grechkov.com/work/commiv/">
+<link rel="alternate" hreflang="en" href="https://grechkov.com/work/commiv/">
+<link rel="alternate" hreflang="ru" href="https://grechkov.com/ru/work/commiv/">
+<meta property="og:url" content="https://grechkov.com/work/commiv/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20fill%3D'%23ff5533'%20d%3D'M16%2029%203%2015C0%209%205%203%2010%204l6%205%205-6c6-1%2011%205%208%2011z'%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="/assets/rubik-latin-CnQIisVs.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/tektur-latin-CsRpI0HQ.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" blocking="render" crossorigin src="/assets/main-BTod1P-V.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/main-C_N_ov4m.css">
+</head>
+<body data-page="work"><svg width="0" height="0" class="vh" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg><div class="hd-lift"><header class="hd">
+  <a href="/" class="hd-name" data-t="short">Grechkov</a>
+  <nav class="hd-nav"><a href="/work/" data-t="nav.work">Work</a><a href="/writing/" data-t="nav.writing">Writing</a><a href="/about/" data-t="nav.about">About</a>
+    <fieldset class="lang" data-lang-switch><legend class="vh" data-t="ui.lang">Language</legend><span class="lang-thumb" aria-hidden="true"></span><label class="lang-item"><input type="radio" name="lang" value="en"><span>EN</span></label><label class="lang-item"><input type="radio" name="lang" value="ru"><span>RU</span></label></fieldset></nav>
+</header></div><main class="art work"><section class="art-head" id="top"><h1 class="art-title long"><span>Vehicle routing on asymmetric road networks</span></h1><div class="stage stage-art" data-play="commiv"></div></section>
+  <div class="art-body"><p>Commiv is a solver for vehicle routing problems with an asymmetric travel-time matrix, in which the time from A to B differs from the time from B to A. This article estimates the cost of ignoring the asymmetry, describes the search method and compares the solver with VROOM, LKH-3, OR-Tools and PyVRP on road data.</p>
+<div class="fig" data-fig="oneway"></div>
+<h2>1. Problem statement</h2>
+<p>The input consists of one depot, n customers with known demand, vehicles of limited capacity and a directed matrix of travel times. The objective is the minimum total travel time. Extensions add time windows, paired pickup and delivery, and a monetary objective.</p>
+<p>The test instances use points from OpenStreetMap and travel times from OSRM. In the Moscow instance with 100 stops, the ratio between the two directions of a pair has a median of 1.08 and a mean of 1.13 over 4,950 pairs. Of this asymmetry, 78% does not cancel on closed routes and therefore affects the length of a plan.</p>
+<p>Many solvers accept only symmetric matrices. To estimate the resulting error, each instance was solved in 300,000 iterations on a matrix with averaged directions, and the plan was then evaluated on the original one. Table 1 gives the increase in travel time relative to a solution of the asymmetric problem.</p>
+<p>Table 1. Increase in travel time caused by averaging the directions.</p>
+<table>
+<thead>
+<tr>
+<th>City</th>
+<th>100 stops</th>
+<th>1,000 stops</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Moscow</td>
+<td>11.4%</td>
+<td>11.3%</td>
+</tr>
+<tr>
+<td>New York</td>
+<td>12.3%</td>
+<td>32.3%</td>
+</tr>
+<tr>
+<td>Berlin</td>
+<td>2.0%</td>
+<td>7.6%</td>
+</tr>
+</tbody></table>
+<h2>2. Method</h2>
+<p>The search follows SISR, slack induction by string removals <a class="ref" href="#ref-1">[1]</a>. In each iteration, about ten neighbouring customers are removed from the current plan and reinserted at the positions of lowest cost. Each position is skipped with a probability of 1%, which prevents identical repairs of identical partial plans. A worse plan is accepted if the deterioration is below a threshold that decreases over the run.</p>
+<p>Time windows are checked with segment concatenation <a class="ref" href="#ref-2">[2]</a>. A segment of a route is represented by four quantities: its duration, its time warp, and its earliest and latest start. Two segments are joined in constant time, so an insertion is evaluated without traversing the route. On 1,000 Moscow stops with time windows, this engine reached a lower cost in 4 s than the first version of the solver, based on iterated local search, reached in 988 s.</p>
+<h2>3. Experiments</h2>
+<p>All solvers received the same matrix. The comparison with PyVRP and the monetary comparison were run on a Ryzen 5 2600X processor.</p>
+<p><strong>Travel time.</strong> On 1,000 Moscow stops, commiv ran for 2 s, OR-Tools for 60 s, VROOM for 315 s and LKH-3 for 456 s. Figure 2 shows the resulting plan lengths.</p>
+<div class="fig" data-fig="chart-commiv"></div>
+<p>At equal running time and with the best of three seeds, the plans of PyVRP are 1.2 to 1.9% longer on the Moscow instances with 1,000 to 5,000 stops. On four of the ten road instances, the two solvers differ by less than 0.2%. On Berlin with 100 stops, PyVRP is better by 0.24%.</p>
+<p><strong>Monetary cost.</strong> The second objective includes a fixed cost per vehicle, driving, and the driver&#39;s paid time, including waiting before a time window opens. VROOM does not price waiting. Table 2 compares the solvers on 499 pickup and delivery pairs in Moscow, with 60 s and one thread per solver.</p>
+<p>Table 2. Excess cost of the VROOM plan over commiv, and total driver waiting per day in the plans of both solvers.</p>
+<table>
+<thead>
+<tr>
+<th>Window, min</th>
+<th>Cost</th>
+<th>VROOM, h</th>
+<th>commiv, h</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>15</td>
+<td>+5.8%</td>
+<td>79.4</td>
+<td>16.3</td>
+</tr>
+<tr>
+<td>30</td>
+<td>+3.7%</td>
+<td>52.1</td>
+<td>6.7</td>
+</tr>
+<tr>
+<td>60</td>
+<td>+1.2%</td>
+<td>20.7</td>
+<td>1.2</td>
+</tr>
+<tr>
+<td>120</td>
+<td>+0.6%</td>
+<td>8.2</td>
+<td>0.1</td>
+</tr>
+</tbody></table>
+<p>The advantage falls as the windows widen. It also depends on the number of threads. On six instances with two-hour windows, commiv is cheaper on five with one thread, by 2.2% on average. With twelve threads it is cheaper on four, but the average becomes 0.5% in favour of VROOM, which gains 4.8% on Moscow with 2,000 stops.</p>
+<h2>4. Limitations</h2>
+<p>The road matrices and prices are real, whereas demands, time windows and pickup and delivery pairs are synthetic. The monetary comparison uses a single seed. Under the monetary objective, the GPU solver cuOpt, which does price waiting, is about 3 to 4% cheaper on three of the four instances with 1,000 and 2,000 stops and two-hour windows.</p>
+<p>The solver supports a single depot. On the R and RC classes of the Gehring and Homberger benchmark, it uses one to six vehicles more than the best known solutions. With an unlimited time budget, LKH-3 and HGS-CVRP reach smaller gaps on symmetric benchmarks.</p>
+<h2>Availability</h2>
+<p>The solver is written in Zig without external dependencies and accepts requests in the VROOM format. <a class="out" href="https://github.com/grechman/Commiv">Source code and measurement protocols</a>.</p>
+<h2>References</h2>
+<ol>
+<li id="ref-1">Christiaens J., Vanden Berghe G. <a class="out" href="https://doi.org/10.1287/trsc.2019.0914">Slack induction by string removals for vehicle routing problems</a>. Transportation Science, 2020, 54(2), 417-433.</li>
+<li id="ref-2">Vidal T., Crainic T. G., Gendreau M., Prins C. <a class="out" href="https://doi.org/10.1016/j.cor.2012.07.018">A hybrid genetic algorithm with adaptive diversity management for a large class of vehicle routing problems with time-windows</a>. Computers &amp; Operations Research, 2013, 40(1), 475-489.</li>
+</ol>
+</div><a class="art-next" href="/work/confeng/"><span class="k" data-t="work.next">Next article</span><b class="" data-t="projects.confeng.title">confeng</b></a><div class="deep"></div></main><footer class="ft"><a class="ft-name" href="#top" data-t="name">Maksim Grechkov</a><a href="/" data-t="nav.home">Home</a><a href="/privacy/" data-t="nav.privacy">Privacy</a><a href="https://github.com/grechman" class="out">GitHub</a><span>2026</span></footer></body>
+</html>

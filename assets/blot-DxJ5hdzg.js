@@ -1,0 +1,1 @@
+import{F as e,m as a,v as n}from"./main-BTod1P-V.js";import{i,r,t}from"./pour-CdoKOsKB.js";function o(o){let s=new a(o),c=o.dataset.id,l=t(s),u=n(o,()=>s.fit(),()=>void(r(c)&&u.play([[2,l.still(c)]])));i(o),e()?u.play([[1,l.still(c)]]):requestAnimationFrame(()=>u.play(l.birth(c)))}export{o as reel};

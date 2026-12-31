@@ -1,0 +1,1 @@
+import{n,t}from"./pour-CdoKOsKB.js";var e=e=>n(e,n=>t(n).birth);export{e as reel};

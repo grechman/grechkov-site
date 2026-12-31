@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jFcjgYTORn0xGWAj7RoyuTVryThWUxL7AG3kr/2zryE='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<style>@view-transition{navigation:auto}</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<script>try{if(self===top&&!location.pathname.startsWith('/ru/')&&(localStorage.getItem('lang')||(navigator.language.startsWith('ru')?'ru':'en'))==='ru')location.replace('/ru'+location.pathname+location.search+location.hash)}catch{}</script>
+<title>Conformer search without energy ranking · Maksim Grechkov</title>
+<meta name="description" content="Confeng generates ensembles of three-dimensional conformers for flexible molecules. The task is to include a conformer close to the shape that the molecule adopts in a protein.…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Conformer search without energy ranking · Maksim Grechkov">
+<meta property="og:description" content="Confeng generates ensembles of three-dimensional conformers for flexible molecules. The task is to include a conformer close to the shape that the molecule adopts in a protein.…">
+<meta property="og:image" content="https://grechkov.com/og/en.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grechkov.com/work/confeng/">
+<link rel="alternate" hreflang="en" href="https://grechkov.com/work/confeng/">
+<link rel="alternate" hreflang="ru" href="https://grechkov.com/ru/work/confeng/">
+<meta property="og:url" content="https://grechkov.com/work/confeng/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20fill%3D'%23ff5533'%20d%3D'M16%2029%203%2015C0%209%205%203%2010%204l6%205%205-6c6-1%2011%205%208%2011z'%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="/assets/rubik-latin-CnQIisVs.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/tektur-latin-CsRpI0HQ.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" blocking="render" crossorigin src="/assets/main-BTod1P-V.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/main-C_N_ov4m.css">
+</head>
+<body data-page="work"><svg width="0" height="0" class="vh" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg><div class="hd-lift"><header class="hd">
+  <a href="/" class="hd-name" data-t="short">Grechkov</a>
+  <nav class="hd-nav"><a href="/work/" data-t="nav.work">Work</a><a href="/writing/" data-t="nav.writing">Writing</a><a href="/about/" data-t="nav.about">About</a>
+    <fieldset class="lang" data-lang-switch><legend class="vh" data-t="ui.lang">Language</legend><span class="lang-thumb" aria-hidden="true"></span><label class="lang-item"><input type="radio" name="lang" value="en"><span>EN</span></label><label class="lang-item"><input type="radio" name="lang" value="ru"><span>RU</span></label></fieldset></nav>
+</header></div><main class="art work"><section class="art-head" id="top"><h1 class="art-title long"><span>Conformer search without energy ranking</span></h1><div class="stage stage-art" data-play="confeng"></div></section>
+  <div class="art-body"><p>Confeng generates ensembles of three-dimensional conformers for flexible molecules. The task is to include a conformer close to the shape that the molecule adopts in a protein. This article shows that force-field energy does not identify such a conformer, describes a search that maximises diversity instead, and reports a comparison with CONFORGE and RDKit on 1,196 ligands.</p>
+<h2>1. Problem statement</h2>
+<p>The input is a molecular graph. The output is an ensemble of at most 50, 200 or 300 conformers, depending on the flexibility of the molecule. Quality is measured by the lowest root-mean-square deviation (RMSD) between the ensemble and the conformation observed in the crystal structure of the complex.</p>
+<p>Conformers are commonly ranked by force-field energy. The map above illustrates such an energy surface for dopamine. The energy was computed with MMFF94s in vacuum over two torsion angles in steps of 10°. The 19 marks correspond to conformations of dopamine from X-ray structures. They lie 2.4 to 13 kcal/mol above the global minimum.</p>
+<h2>2. Energy as a selection criterion</h2>
+<p>The relation between energy and RMSD was measured on 50 molecules with at least six rotatable bonds. Up to 200 conformers per molecule were generated with ETKDG <a class="ref" href="#ref-1">[1]</a> and relaxed with MMFF94, 8,650 in total.</p>
+<p>Table 1. Energy and proximity to the crystal conformation, 50 molecules.</p>
+<table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rank correlation of energy and RMSD, median</td>
+<td>-0.003</td>
+</tr>
+<tr>
+<td>Closest conformer is the global minimum</td>
+<td>0 of 50</td>
+</tr>
+<tr>
+<td>Normalised energy rank of the closest conformer, median</td>
+<td>0.50</td>
+</tr>
+<tr>
+<td>Its energy above the ensemble minimum, median</td>
+<td>10.9 kcal/mol</td>
+</tr>
+<tr>
+<td>RMSD of the full ensemble, median</td>
+<td>1.12 Å</td>
+</tr>
+<tr>
+<td>RMSD of the lowest-energy conformer, median</td>
+<td>2.23 Å</td>
+</tr>
+</tbody></table>
+<p>The energy rank of the closest conformer does not differ from a random one. Repeating the experiment with a distance-dependent dielectric gives a correlation of 0.020. Energy is therefore used only to exclude strained conformers and not to rank the remaining ones.</p>
+<h2>3. Method</h2>
+<p>Each rotatable bond is assigned a discrete set of torsion angles, derived from 534,824 structure files of the Crystallography Open Database. A new conformer is produced from an existing one by clearing a block of two to six adjacent bonds and assigning new angles.</p>
+<p>A candidate first passes a steric clash test, which takes 37 µs and rejects about 90% of random states. The MMFF94 energy of the remaining candidates is computed without relaxation. A candidate enters the archive if it differs from the stored conformers and its energy is within 25 kcal/mol of the minimum found.</p>
+<h2>4. Results</h2>
+<p>The main test uses the ligands of the Platinum Diverse Dataset <a class="ref" href="#ref-2">[2]</a> with at least six rotatable bonds. The reference method is CONFORGE <a class="ref" href="#ref-3">[3]</a>. For each molecule, confeng received the time that CONFORGE had spent on it. The results of three runs were pooled.</p>
+<div class="fig" data-fig="chart-confeng"></div>
+<p>Confeng is closer to the crystal conformation on 674 molecules and CONFORGE on 522. The median paired difference is -0.029 Å (sign test, p = 1.2·10⁻⁵). On 419 ligands of the PoseBusters set <a class="ref" href="#ref-4">[4]</a>, which was not used in development, the paired difference is -0.018 Å (p = 9.5·10⁻⁵), while the medians of the two methods, 0.532 and 0.529 Å, are practically equal. The running time of confeng on this set was 15% longer.</p>
+<p>The combination of ETKDG and MMFF94 in RDKit was tested with a fixed time budget for confeng. It returned a result for 1,045 molecules, with a median of 0.840 Å and 6.0 s per molecule against 0.4 s for confeng.</p>
+<p>An intermediate version showed an improvement of 0.217 Å, seven times the theoretical limit for the change under test. The cause was a data leak: the crystal conformation entered the search with the input molecule. The error was corrected, the result was discarded, and an automatic test now covers this case.</p>
+<h2>5. Limitations</h2>
+<p>The method varies only torsion angles outside rings. Ring geometry is taken from templates of the CDPKit library. Solvent and tautomers are not considered.</p>
+<p>Increasing the number of candidates, enlarging the archive and changing the selection rule gave no significant improvement. Suitable angles for individual bonds are usually present in the archive. On the 50 molecules of section 2, the best conformer in the archive has a median RMSD of 0.583 Å before relaxation. When the angles closest to the crystal conformation are selected separately for each bond, the value falls to 0.419 Å. The remaining error is therefore largely due to the search for joint combinations of angles.</p>
+<h2>Availability</h2>
+<p><a class="out" href="https://github.com/grechman/confeng">Source code and measurement protocols</a>.</p>
+<h2>References</h2>
+<ol>
+<li id="ref-1">Riniker S., Landrum G. A. <a class="out" href="https://doi.org/10.1021/acs.jcim.5b00654">Better informed distance geometry: using what we know to improve conformation generation</a>. J. Chem. Inf. Model., 2015, 55(12), 2562-2574.</li>
+<li id="ref-2">Friedrich N.-O. et al. <a class="out" href="https://doi.org/10.1021/acs.jcim.6b00613">High-quality dataset of protein-bound ligand conformations and its application to benchmarking conformer ensemble generators</a>. J. Chem. Inf. Model., 2017, 57(3), 529-539.</li>
+<li id="ref-3">Seidel T. et al. <a class="out" href="https://doi.org/10.1021/acs.jcim.3c00563">High-quality conformer generation with CONFORGE: algorithm and performance assessment</a>. J. Chem. Inf. Model., 2023, 63, 5549-5570.</li>
+<li id="ref-4">Buttenschoen M., Morris G. M., Deane C. M. <a class="out" href="https://doi.org/10.1039/d3sc04185a">PoseBusters: AI-based docking methods fail to generate physically valid poses or generalise to novel sequences</a>. Chem. Sci., 2024, 15, 3130-3139.</li>
+</ol>
+</div><a class="art-next" href="/work/poker/"><span class="k" data-t="work.next">Next article</span><b class="" data-t="projects.poker.title">poker</b></a><div class="deep"></div></main><footer class="ft"><a class="ft-name" href="#top" data-t="name">Maksim Grechkov</a><a href="/" data-t="nav.home">Home</a><a href="/privacy/" data-t="nav.privacy">Privacy</a><a href="https://github.com/grechman" class="out">GitHub</a><span>2026</span></footer></body>
+</html>

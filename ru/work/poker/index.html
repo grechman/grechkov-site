@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jFcjgYTORn0xGWAj7RoyuTVryThWUxL7AG3kr/2zryE='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<style>@view-transition{navigation:auto}</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<script>try{if(self===top&&!location.pathname.startsWith('/ru/')&&(localStorage.getItem('lang')||(navigator.language.startsWith('ru')?'ru':'en'))==='ru')location.replace('/ru'+location.pathname+location.search+location.hash)}catch{}</script>
+<title>Оценка выигрыша покерного агента · Максим Гречков</title>
+<meta name="description" content="В статье описан агент для безлимитного техасского холдема и оценён его выигрыш за столом на шесть игроков после вычета рейка, то есть комиссии покер-рума. Оценка получена в…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Оценка выигрыша покерного агента · Максим Гречков">
+<meta property="og:description" content="В статье описан агент для безлимитного техасского холдема и оценён его выигрыш за столом на шесть игроков после вычета рейка, то есть комиссии покер-рума. Оценка получена в…">
+<meta property="og:image" content="https://grechkov.com/og/ru.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grechkov.com/ru/work/poker/">
+<link rel="alternate" hreflang="en" href="https://grechkov.com/work/poker/">
+<link rel="alternate" hreflang="ru" href="https://grechkov.com/ru/work/poker/">
+<meta property="og:url" content="https://grechkov.com/ru/work/poker/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20fill%3D'%23ff5533'%20d%3D'M16%2029%203%2015C0%209%205%203%2010%204l6%205%205-6c6-1%2011%205%208%2011z'%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="/assets/rubik-cyrillic-DveCct9I.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/tektur-cyrillic-cZO70csH.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" blocking="render" crossorigin src="/assets/main-BTod1P-V.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/main-C_N_ov4m.css">
+</head>
+<body data-page="work"><svg width="0" height="0" class="vh" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg><div class="hd-lift"><header class="hd">
+  <a href="/ru/" class="hd-name" data-t="short">Гречков</a>
+  <nav class="hd-nav"><a href="/ru/work/" data-t="nav.work">Работы</a><a href="/ru/writing/" data-t="nav.writing">Блог</a><a href="/ru/about/" data-t="nav.about">Обо мне</a>
+    <fieldset class="lang" data-lang-switch><legend class="vh" data-t="ui.lang">Язык</legend><span class="lang-thumb" aria-hidden="true"></span><label class="lang-item"><input type="radio" name="lang" value="en"><span>EN</span></label><label class="lang-item"><input type="radio" name="lang" value="ru"><span>RU</span></label></fieldset></nav>
+</header></div><main class="art work"><section class="art-head" id="top"><h1 class="art-title long"><span>Оценка выигрыша покерного агента</span></h1></section>
+  <div class="art-body"><p>В статье описан агент для безлимитного техасского холдема и оценён его выигрыш за столом на шесть игроков после вычета рейка, то есть комиссии покер-рума. Оценка получена в симуляции против моделей соперников. В зависимости от предполагаемой силы постоянных игроков она составляет от 16,5 до -0,7 большого блайнда на 100 раздач.</p>
+<div class="fig" data-fig="play"></div>
+<p>В интерактивной версии игра ведётся один на один, стеки равны 100 большим блайндам, рейк отсутствует. Все вычисления выполняются в браузере. Соперником выступает обученный агент, описанный в разделе 2, с включённым поиском.</p>
+<h2>1. Данные и модель соперников</h2>
+<p>Соперники представлены нейронными сетями, обученными на 14,7 млн раздач из четырёх онлайн-румов. Раздачи сыграны в июле 2009 года и распространяются в формате PHH <a class="ref" href="#ref-1">[1]</a>. Карты игроков, сбросивших руку, в данных отсутствуют. Поэтому модель, обученная только на вскрытых руках, смещена в сторону сильных рук.</p>
+<p>Для устранения смещения правдоподобие наблюдаемых действий суммируется по всем 1326 возможным стартовым рукам. Метод проверен на 10 000 раздач программы Pluribus <a class="ref" href="#ref-2">[2]</a>, в которых известны все карты.</p>
+<p>Таблица 1. Оценка вероятности повышения первым решением и её среднеквадратичная ошибка (RMS) по стартовым рукам.</p>
+<table>
+<thead>
+<tr>
+<th>Оценка</th>
+<th>Среднее</th>
+<th>Ошибка (RMS)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Истинное значение</td>
+<td>0,260</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Только вскрытые руки</td>
+<td>0,367</td>
+<td>0,168</td>
+</tr>
+<tr>
+<td>Сумма по скрытым рукам</td>
+<td>0,261</td>
+<td>0,053</td>
+</tr>
+</tbody></table>
+<h2>2. Агент</h2>
+<p>Стратегия обучена в игре с самим собой со штрафом за отклонение от модели человеческой игры. На тёрне и ривере в банках от восьми больших блайндов агент дополнительно выполняет поиск: для каждого действия моделируется 300 продолжений раздачи. Вероятности карт соперников вычисляются по их предыдущим действиям в этой раздаче.</p>
+<p>Против моделей профессиональных игроков, не использованных при обучении, поиск добавляет 3,3 ± 0,7 большого блайнда на 100 раздач (750 000 раздач, одинаковые карты). Здесь и далее после знака ± указана стандартная ошибка.</p>
+<h2>3. Результаты</h2>
+<p>Выигрыш измерен без поиска на 400 000 раздач для каждого условия. Стандартная ошибка составляет 1,2-1,7. На рисунке 1 показаны значения для блайндов 0,25/0,50 доллара при трёх предположениях о силе постоянных игроков.</p>
+<div class="fig" data-fig="chart-poker"></div>
+<p>При средних постоянных игроках агент выигрывает 16,5 большого блайнда на 100 раздач, при сильных - 4,8. Против игроков равной силы результат -0,7 не отличается от нуля в пределах ошибки. Опубликованные показатели реальных игроков совместимы со всеми тремя предположениями, поэтому данные не позволяют определить, какое из них реалистично.</p>
+<p>Проведены ещё две проверки. В игре один на один с общедоступной программой Slumbot агент с поиском показал 4,4 ± 10,8 большого блайнда на 100 раздач за 18 858 раздач, что не позволяет установить различие в силе. Отдельная сеть, обученная только против этого агента, выигрывала от 62 до 86 больших блайндов на 100 раздач за столом с пятью его копиями. Следовательно, стратегия уязвима для специализированного соперника.</p>
+<h2>4. Моделирование банкролла</h2>
+<p>В модели заданы начальный банкролл 200 долларов, четыре одновременных стола, 500 часов игры и переход на более высокие ставки при 30 бай-инах. Предполагаемый выигрыш на низших ставках равен 4,0-4,7 большого блайнда на 100 раздач до поправки на игру за несколькими столами. Стандартное отклонение составляет около 90 больших блайндов на 100 раздач.</p>
+<p>Медианный итоговый банкролл равен 571 доллару. Вероятность разорения составляет 10%, вероятность закончить с суммой меньше начальной - 23%.</p>
+<p>В более ранней версии работы сообщалось о доходе 822 доллара в час при блайндах 5/10 долларов. Этот результат отозван. В контрольном эксперименте без слабых игроков и без рейка та версия выигрывала 23,6 ± 0,9 большого блайнда на 100 раздач против 27,6 ± 0,9 за обычным столом. Для сравнения, Pluribus выигрывал у профессиональных игроков 4,8 ± 2,5 <a class="ref" href="#ref-2">[2]</a>. Контрольный эксперимент показал, что модели постоянных игроков были слишком слабыми.</p>
+<h2>5. Ограничения</h2>
+<p>Обучающие данные относятся к 2009 году. Сильные современные игроки представлены сетями, обученными в игре между собой, а не наблюдениями. Против профессионалов-людей агент не проверялся. Результат моделирования банкролла зависит от предполагаемого выигрыша.</p>
+<p>Покер-румы запрещают автоматизированную игру. Агент не подключён ни к одному руму и предназначен для исследования.</p>
+<h2>Литература</h2>
+<ol>
+<li id="ref-1">Kim J. <a class="out" href="https://arxiv.org/abs/2312.11753">Recording and describing poker hands</a>. IEEE Conference on Games, 2024. arXiv:2312.11753.</li>
+<li id="ref-2">Brown N., Sandholm T. <a class="out" href="https://doi.org/10.1126/science.aay2400">Superhuman AI for multiplayer poker</a>. Science, 2019, 365(6456), 885-890.</li>
+</ol>
+</div><a class="art-next" href="/ru/work/commiv/"><span class="k" data-t="work.next">Следующая статья</span><b class="" data-t="projects.commiv.title">commiv</b></a><div class="deep"></div></main><footer class="ft"><a class="ft-name" href="#top" data-t="name">Максим Гречков</a><a href="/ru/" data-t="nav.home">Главная</a><a href="/ru/privacy/" data-t="nav.privacy">Конфиденциальность</a><a href="https://github.com/grechman" class="out">GitHub</a><span>2026</span></footer></body>
+</html>

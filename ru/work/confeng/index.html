@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jFcjgYTORn0xGWAj7RoyuTVryThWUxL7AG3kr/2zryE='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<style>@view-transition{navigation:auto}</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<script>try{if(self===top&&!location.pathname.startsWith('/ru/')&&(localStorage.getItem('lang')||(navigator.language.startsWith('ru')?'ru':'en'))==='ru')location.replace('/ru'+location.pathname+location.search+location.hash)}catch{}</script>
+<title>Поиск конформеров без ранжирования по энергии · Максим Гречков</title>
+<meta name="description" content="Confeng строит ансамбли трёхмерных конформеров гибких молекул. Задача состоит в том, чтобы ансамбль содержал конформер, близкий к форме молекулы в комплексе с белком. В статье…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Поиск конформеров без ранжирования по энергии · Максим Гречков">
+<meta property="og:description" content="Confeng строит ансамбли трёхмерных конформеров гибких молекул. Задача состоит в том, чтобы ансамбль содержал конформер, близкий к форме молекулы в комплексе с белком. В статье…">
+<meta property="og:image" content="https://grechkov.com/og/ru.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grechkov.com/ru/work/confeng/">
+<link rel="alternate" hreflang="en" href="https://grechkov.com/work/confeng/">
+<link rel="alternate" hreflang="ru" href="https://grechkov.com/ru/work/confeng/">
+<meta property="og:url" content="https://grechkov.com/ru/work/confeng/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20fill%3D'%23ff5533'%20d%3D'M16%2029%203%2015C0%209%205%203%2010%204l6%205%205-6c6-1%2011%205%208%2011z'%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="/assets/rubik-cyrillic-DveCct9I.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/tektur-cyrillic-cZO70csH.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" blocking="render" crossorigin src="/assets/main-BTod1P-V.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/main-C_N_ov4m.css">
+</head>
+<body data-page="work"><svg width="0" height="0" class="vh" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg><div class="hd-lift"><header class="hd">
+  <a href="/ru/" class="hd-name" data-t="short">Гречков</a>
+  <nav class="hd-nav"><a href="/ru/work/" data-t="nav.work">Работы</a><a href="/ru/writing/" data-t="nav.writing">Блог</a><a href="/ru/about/" data-t="nav.about">Обо мне</a>
+    <fieldset class="lang" data-lang-switch><legend class="vh" data-t="ui.lang">Язык</legend><span class="lang-thumb" aria-hidden="true"></span><label class="lang-item"><input type="radio" name="lang" value="en"><span>EN</span></label><label class="lang-item"><input type="radio" name="lang" value="ru"><span>RU</span></label></fieldset></nav>
+</header></div><main class="art work"><section class="art-head" id="top"><h1 class="art-title long"><span>Поиск конформеров без ранжирования по энергии</span></h1><div class="stage stage-art" data-play="confeng"></div></section>
+  <div class="art-body"><p>Confeng строит ансамбли трёхмерных конформеров гибких молекул. Задача состоит в том, чтобы ансамбль содержал конформер, близкий к форме молекулы в комплексе с белком. В статье показано, что энергия силового поля не позволяет выделить такой конформер, описан поиск, направленный на разнообразие ансамбля, и приведено сравнение с CONFORGE и RDKit на 1196 лигандах.</p>
+<h2>1. Постановка задачи</h2>
+<p>На вход подаётся молекулярный граф. Результатом является ансамбль, содержащий не более 50, 200 или 300 конформеров в зависимости от гибкости молекулы. Качество измеряется наименьшим среднеквадратичным отклонением (RMSD) конформеров ансамбля от конформации, наблюдаемой в кристаллической структуре комплекса.</p>
+<p>Обычно конформеры ранжируют по энергии силового поля. Карта в начале статьи показывает такую поверхность энергии для дофамина. Энергия рассчитана в поле MMFF94s в вакууме по двум торсионным углам с шагом 10°. 19 отметок соответствуют конформациям дофамина из рентгеновских структур. Они лежат на 2,4-13 ккал/моль выше глобального минимума.</p>
+<h2>2. Энергия как критерий отбора</h2>
+<p>Связь энергии и RMSD измерена на 50 молекулах, содержащих не менее шести вращаемых связей. Для каждой молекулы методом ETKDG <a class="ref" href="#ref-1">[1]</a> построено до 200 конформеров с последующей релаксацией в поле MMFF94, всего 8650.</p>
+<p>Таблица 1. Энергия и близость к кристаллической конформации, 50 молекул.</p>
+<table>
+<thead>
+<tr>
+<th>Величина</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ранговая корреляция энергии и RMSD, медиана</td>
+<td>-0,003</td>
+</tr>
+<tr>
+<td>Ближайший конформер совпадает с глобальным минимумом</td>
+<td>0 из 50</td>
+</tr>
+<tr>
+<td>Нормированный ранг ближайшего конформера по энергии, медиана</td>
+<td>0,50</td>
+</tr>
+<tr>
+<td>Его энергия относительно минимума ансамбля, медиана</td>
+<td>10,9 ккал/моль</td>
+</tr>
+<tr>
+<td>RMSD полного ансамбля, медиана</td>
+<td>1,12 Å</td>
+</tr>
+<tr>
+<td>RMSD конформера с наименьшей энергией, медиана</td>
+<td>2,23 Å</td>
+</tr>
+</tbody></table>
+<p>Ранг ближайшего конформера по энергии не отличается от случайного. Повторный расчёт с диэлектрической проницаемостью, зависящей от расстояния, дал корреляцию 0,020. Поэтому энергия используется только для исключения напряжённых конформеров, но не для ранжирования остальных.</p>
+<h2>3. Метод</h2>
+<p>Каждой вращаемой связи сопоставлен дискретный набор торсионных углов, полученный из 534 824 файлов базы Crystallography Open Database. Новый конформер строится из существующего: в блоке из двух-шести соседних связей углы сбрасываются и назначаются заново.</p>
+<p>Сначала кандидат проверяется на стерические перекрывания. Проверка занимает 37 мкс и отсеивает около 90% случайных состояний. Для оставшихся кандидатов вычисляется энергия MMFF94 без релаксации. Кандидат включается в архив, если он отличается от уже сохранённых конформеров, а его энергия превышает найденный минимум не более чем на 25 ккал/моль.</p>
+<h2>4. Результаты</h2>
+<p>Основной тест выполнен на лигандах набора Platinum Diverse Dataset <a class="ref" href="#ref-2">[2]</a>, содержащих не менее шести вращаемых связей. Метод сравнения - CONFORGE <a class="ref" href="#ref-3">[3]</a>. Для каждой молекулы confeng получал столько времени, сколько затратил на неё CONFORGE. Результаты трёх запусков объединены.</p>
+<div class="fig" data-fig="chart-confeng"></div>
+<p>Confeng ближе к кристаллической конформации на 674 молекулах, CONFORGE - на 522. Медианная парная разность составляет -0,029 Å (критерий знаков, p = 1,2·10⁻⁵). На 419 лигандах набора PoseBusters <a class="ref" href="#ref-4">[4]</a>, который не использовался при разработке, парная разность равна -0,018 Å (p = 9,5·10⁻⁵), при этом медианы двух методов, 0,532 и 0,529 Å, практически совпадают. Время расчёта confeng на этом наборе было на 15% больше.</p>
+<p>Сочетание ETKDG и MMFF94 в RDKit сравнивалось с confeng при фиксированном бюджете времени. Оно дало результат для 1045 молекул: медиана 0,840 Å при 6,0 с на молекулу против 0,4 с у confeng.</p>
+<p>Одна из промежуточных версий показала улучшение на 0,217 Å, что в семь раз превышает теоретический предел для проверяемого изменения. Причиной была утечка данных: кристаллическая конформация попадала в поиск вместе с входной молекулой. Ошибка исправлена, результат исключён, для этого случая добавлен автоматический тест.</p>
+<h2>5. Ограничения</h2>
+<p>Метод варьирует только торсионные углы вне циклов. Геометрия циклов берётся из шаблонов библиотеки CDPKit. Растворитель и таутомеры не учитываются.</p>
+<p>Увеличение числа кандидатов, расширение архива и изменение правила отбора не дали значимого улучшения. Подходящие углы для отдельных связей, как правило, присутствуют в архиве. На 50 молекулах из раздела 2 лучший конформер архива имеет медианное RMSD 0,583 Å до релаксации. Если для каждой связи отдельно выбрать из архива угол, ближайший к кристаллической конформации, значение снижается до 0,419 Å. Следовательно, остаточная ошибка в основном связана с поиском совместных комбинаций углов.</p>
+<h2>Доступность</h2>
+<p><a class="out" href="https://github.com/grechman/confeng">Исходный код и протоколы измерений</a>.</p>
+<h2>Литература</h2>
+<ol>
+<li id="ref-1">Riniker S., Landrum G. A. <a class="out" href="https://doi.org/10.1021/acs.jcim.5b00654">Better informed distance geometry: using what we know to improve conformation generation</a>. J. Chem. Inf. Model., 2015, 55(12), 2562-2574.</li>
+<li id="ref-2">Friedrich N.-O. et al. <a class="out" href="https://doi.org/10.1021/acs.jcim.6b00613">High-quality dataset of protein-bound ligand conformations and its application to benchmarking conformer ensemble generators</a>. J. Chem. Inf. Model., 2017, 57(3), 529-539.</li>
+<li id="ref-3">Seidel T. et al. <a class="out" href="https://doi.org/10.1021/acs.jcim.3c00563">High-quality conformer generation with CONFORGE: algorithm and performance assessment</a>. J. Chem. Inf. Model., 2023, 63, 5549-5570.</li>
+<li id="ref-4">Buttenschoen M., Morris G. M., Deane C. M. <a class="out" href="https://doi.org/10.1039/d3sc04185a">PoseBusters: AI-based docking methods fail to generate physically valid poses or generalise to novel sequences</a>. Chem. Sci., 2024, 15, 3130-3139.</li>
+</ol>
+</div><a class="art-next" href="/ru/work/poker/"><span class="k" data-t="work.next">Следующая статья</span><b class="" data-t="projects.poker.title">poker</b></a><div class="deep"></div></main><footer class="ft"><a class="ft-name" href="#top" data-t="name">Максим Гречков</a><a href="/ru/" data-t="nav.home">Главная</a><a href="/ru/privacy/" data-t="nav.privacy">Конфиденциальность</a><a href="https://github.com/grechman" class="out">GitHub</a><span>2026</span></footer></body>
+</html>

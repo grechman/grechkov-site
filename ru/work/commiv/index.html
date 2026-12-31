@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jFcjgYTORn0xGWAj7RoyuTVryThWUxL7AG3kr/2zryE='; style-src 'self' 'sha256-SREix9zPMZHrSuo8zRSjb672r1gsHIh96MJuaZq6iJo='; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<style>@view-transition{navigation:auto}</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<script>try{if(self===top&&!location.pathname.startsWith('/ru/')&&(localStorage.getItem('lang')||(navigator.language.startsWith('ru')?'ru':'en'))==='ru')location.replace('/ru'+location.pathname+location.search+location.hash)}catch{}</script>
+<title>Маршрутизация транспорта на асимметричной дорожной сети · Максим Гречков</title>
+<meta name="description" content="Commiv - солвер задач маршрутизации транспорта с асимметричной матрицей времён, в которой время проезда из A в B отличается от времени проезда из B в A. В статье оценена ошибка,…">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Маршрутизация транспорта на асимметричной дорожной сети · Максим Гречков">
+<meta property="og:description" content="Commiv - солвер задач маршрутизации транспорта с асимметричной матрицей времён, в которой время проезда из A в B отличается от времени проезда из B в A. В статье оценена ошибка,…">
+<meta property="og:image" content="https://grechkov.com/og/ru.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://grechkov.com/ru/work/commiv/">
+<link rel="alternate" hreflang="en" href="https://grechkov.com/work/commiv/">
+<link rel="alternate" hreflang="ru" href="https://grechkov.com/ru/work/commiv/">
+<meta property="og:url" content="https://grechkov.com/ru/work/commiv/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2032%2032'%3E%3Cpath%20fill%3D'%23ff5533'%20d%3D'M16%2029%203%2015C0%209%205%203%2010%204l6%205%205-6c6-1%2011%205%208%2011z'%2F%3E%3C%2Fsvg%3E">
+<link rel="preload" href="/assets/rubik-cyrillic-DveCct9I.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/tektur-cyrillic-cZO70csH.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" blocking="render" crossorigin src="/assets/main-BTod1P-V.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/main-C_N_ov4m.css">
+</head>
+<body data-page="work"><svg width="0" height="0" class="vh" aria-hidden="true"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg><div class="hd-lift"><header class="hd">
+  <a href="/ru/" class="hd-name" data-t="short">Гречков</a>
+  <nav class="hd-nav"><a href="/ru/work/" data-t="nav.work">Работы</a><a href="/ru/writing/" data-t="nav.writing">Блог</a><a href="/ru/about/" data-t="nav.about">Обо мне</a>
+    <fieldset class="lang" data-lang-switch><legend class="vh" data-t="ui.lang">Язык</legend><span class="lang-thumb" aria-hidden="true"></span><label class="lang-item"><input type="radio" name="lang" value="en"><span>EN</span></label><label class="lang-item"><input type="radio" name="lang" value="ru"><span>RU</span></label></fieldset></nav>
+</header></div><main class="art work"><section class="art-head" id="top"><h1 class="art-title long"><span>Маршрутизация транспорта на асимметричной дорожной сети</span></h1><div class="stage stage-art" data-play="commiv"></div></section>
+  <div class="art-body"><p>Commiv - солвер задач маршрутизации транспорта с асимметричной матрицей времён, в которой время проезда из A в B отличается от времени проезда из B в A. В статье оценена ошибка, возникающая при игнорировании асимметрии, описан метод поиска и приведено сравнение с VROOM, LKH-3, OR-Tools и PyVRP на дорожных данных.</p>
+<div class="fig" data-fig="oneway"></div>
+<h2>1. Постановка задачи</h2>
+<p>Заданы один склад, n клиентов с известным спросом, транспортные средства ограниченной вместимости и направленная матрица времён проезда. Минимизируется суммарное время в пути. В расширенных постановках добавляются временные окна, парные заявки на забор и доставку и денежная целевая функция.</p>
+<p>В тестовых задачах использованы точки OpenStreetMap и времена проезда OSRM. В московской задаче на 100 остановок отношение времён в двух направлениях имеет медиану 1,08 и среднее 1,13 по 4950 парам. 78% этой асимметрии не компенсируется на замкнутом маршруте и, следовательно, влияет на длину плана.</p>
+<p>Многие солверы принимают только симметричные матрицы. Для оценки возникающей ошибки каждая задача была решена за 300 000 итераций на матрице с усреднёнными направлениями, после чего план был пересчитан на исходной матрице. В таблице 1 приведено увеличение времени в пути относительно решения асимметричной задачи.</p>
+<p>Таблица 1. Увеличение времени в пути при усреднении направлений.</p>
+<table>
+<thead>
+<tr>
+<th>Город</th>
+<th>100 остановок</th>
+<th>1000 остановок</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Москва</td>
+<td>11,4%</td>
+<td>11,3%</td>
+</tr>
+<tr>
+<td>Нью-Йорк</td>
+<td>12,3%</td>
+<td>32,3%</td>
+</tr>
+<tr>
+<td>Берлин</td>
+<td>2,0%</td>
+<td>7,6%</td>
+</tr>
+</tbody></table>
+<h2>2. Метод</h2>
+<p>Поиск основан на методе SISR (slack induction by string removals) <a class="ref" href="#ref-1">[1]</a>. На каждой итерации из текущего плана удаляется около десяти соседних клиентов, после чего каждый из них вставляется в позицию с наименьшей стоимостью. Каждая позиция пропускается с вероятностью 1%, что исключает одинаковое восстановление одинаковых частичных планов. Ухудшение плана принимается, если оно меньше порога, убывающего в ходе расчёта.</p>
+<p>Временные окна проверяются методом конкатенации сегментов <a class="ref" href="#ref-2">[2]</a>. Сегмент маршрута описывается четырьмя величинами: длительностью, суммарным нарушением окон (time warp), самым ранним и самым поздним временем начала. Два сегмента объединяются за постоянное время, поэтому вставка оценивается без обхода маршрута. На 1000 московских остановок с временными окнами этот алгоритм за 4 с получил более дешёвый план, чем первая версия солвера, основанная на итеративном локальном поиске, за 988 с.</p>
+<h2>3. Эксперименты</h2>
+<p>Матрица для всех солверов одинакова. Сравнение с PyVRP и сравнение по денежной стоимости выполнены на процессоре Ryzen 5 2600X.</p>
+<p><strong>Время в пути.</strong> На 1000 московских остановок расчёт занял 2 с у commiv, 60 с у OR-Tools, 315 с у VROOM и 456 с у LKH-3. Длина полученных планов показана на рисунке 2.</p>
+<div class="fig" data-fig="chart-commiv"></div>
+<p>При равном времени расчёта и выборе лучшего из трёх запусков планы PyVRP длиннее на 1,2-1,9% в московских задачах размером от 1000 до 5000 остановок. В четырёх из десяти дорожных задач солверы различаются менее чем на 0,2%. В берлинской задаче на 100 остановок PyVRP лучше на 0,24%.</p>
+<p><strong>Денежная стоимость.</strong> Вторая целевая функция включает фиксированную стоимость машины, стоимость проезда и оплачиваемое время водителя, в том числе ожидание открытия временного окна. VROOM не учитывает стоимость ожидания. В таблице 2 приведено сравнение на 499 парных заявках в Москве при расчёте в один поток в течение 60 с.</p>
+<p>Таблица 2. Превышение стоимости плана VROOM над commiv и суммарное ожидание водителей за сутки в планах обоих солверов.</p>
+<table>
+<thead>
+<tr>
+<th>Окно, мин</th>
+<th>Цена</th>
+<th>VROOM, ч</th>
+<th>commiv, ч</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>15</td>
+<td>+5,8%</td>
+<td>79,4</td>
+<td>16,3</td>
+</tr>
+<tr>
+<td>30</td>
+<td>+3,7%</td>
+<td>52,1</td>
+<td>6,7</td>
+</tr>
+<tr>
+<td>60</td>
+<td>+1,2%</td>
+<td>20,7</td>
+<td>1,2</td>
+</tr>
+<tr>
+<td>120</td>
+<td>+0,6%</td>
+<td>8,2</td>
+<td>0,1</td>
+</tr>
+</tbody></table>
+<p>Преимущество уменьшается с расширением окон. Оно зависит и от числа потоков. На шести задачах с двухчасовыми окнами при расчёте в один поток commiv дешевле в пяти, в среднем на 2,2%. При двенадцати потоках он дешевле в четырёх, однако среднее составляет 0,5% в пользу VROOM, который на 2000 московских остановок выигрывает 4,8%.</p>
+<h2>4. Ограничения</h2>
+<p>Дорожные матрицы и цены реальные, а спрос, временные окна и пары заявок синтетические. Сравнение по денежной стоимости выполнено с одним начальным значением генератора случайных чисел. По денежной целевой функции солвер cuOpt, который работает на GPU и учитывает ожидание, дешевле примерно на 3-4% в трёх из четырёх задач на 1000 и 2000 остановок с двухчасовыми окнами.</p>
+<p>Поддерживается только один склад. На классах R и RC набора Геринга и Хомбергера солвер использует на 1-6 машин больше, чем лучшие известные решения. При неограниченном времени расчёта LKH-3 и HGS-CVRP достигают меньшего отклонения на симметричных наборах.</p>
+<h2>Доступность</h2>
+<p>Солвер написан на Zig без внешних зависимостей и принимает запросы в формате VROOM. <a class="out" href="https://github.com/grechman/Commiv">Исходный код и протоколы измерений</a>.</p>
+<h2>Литература</h2>
+<ol>
+<li id="ref-1">Christiaens J., Vanden Berghe G. <a class="out" href="https://doi.org/10.1287/trsc.2019.0914">Slack induction by string removals for vehicle routing problems</a>. Transportation Science, 2020, 54(2), 417-433.</li>
+<li id="ref-2">Vidal T., Crainic T. G., Gendreau M., Prins C. <a class="out" href="https://doi.org/10.1016/j.cor.2012.07.018">A hybrid genetic algorithm with adaptive diversity management for a large class of vehicle routing problems with time-windows</a>. Computers &amp; Operations Research, 2013, 40(1), 475-489.</li>
+</ol>
+</div><a class="art-next" href="/ru/work/confeng/"><span class="k" data-t="work.next">Следующая статья</span><b class="" data-t="projects.confeng.title">confeng</b></a><div class="deep"></div></main><footer class="ft"><a class="ft-name" href="#top" data-t="name">Максим Гречков</a><a href="/ru/" data-t="nav.home">Главная</a><a href="/ru/privacy/" data-t="nav.privacy">Конфиденциальность</a><a href="https://github.com/grechman" class="out">GitHub</a><span>2026</span></footer></body>
+</html>
